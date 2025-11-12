@@ -8,6 +8,23 @@ import { Grid, GridContainer } from "@trussworks/react-uswds";
 
 import { USWDSIcon } from "src/components/USWDSIcon";
 
+// Generate cache buster: epoch_ms + random suffix
+function generateCacheBuster(): string {
+  const epochMs = Date.now();
+  const randomSuffix = Math.random()
+    .toString(36)
+    .substring(2, 10)
+    .toLowerCase();
+  return `${epochMs}_${randomSuffix}`;
+}
+
+// Add cache buster to URL
+function addCacheBuster(url: string): string {
+  const cacheBuster = generateCacheBuster();
+  const separator = url.includes("?") ? "&" : "?";
+  return `${url}${separator}_cb=${cacheBuster}`;
+}
+
 export default function Login() {
   const router = useRouter();
 
@@ -16,14 +33,19 @@ export default function Login() {
       const redirectURL = SessionStorage.getItem("login-redirect");
       SessionStorage.removeItem("login-redirect");
 
-      if (
+      // Normalize invalid URLs to "/"
+      const finalRedirectURL =
         redirectURL === null ||
         redirectURL === "" ||
         redirectURL.substring(0, 1) !== "/"
-      ) {
+          ? "/"
+          : redirectURL;
+
+      if (finalRedirectURL === "/") {
         router.push("/");
       }
-      router.push(redirectURL || "/");
+      const urlWithCacheBuster = addCacheBuster(finalRedirectURL);
+      router.push(urlWithCacheBuster);
       return () => SessionStorage.removeItem("login-redirect");
     } else {
       console.error("window is undefined");
